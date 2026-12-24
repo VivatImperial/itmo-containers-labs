@@ -41,9 +41,9 @@ spec:
               " && alembic upgrade head
           envFrom:
             - configMapRef:
-                name: notes-config
+                name: notes-api-config
             - secretRef:
-                name: notes-secret
+                name: notes-api-secret
       containers:
         - name: notes-api
           image: notes-api:lab2
@@ -53,9 +53,9 @@ spec:
               containerPort: 8000
           envFrom:
             - configMapRef:
-                name: notes-config
+                name: notes-api-config
             - secretRef:
-                name: notes-secret
+                name: notes-api-secret
           resources:
             requests:
               cpu: 100m

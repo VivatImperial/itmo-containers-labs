@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-postgres-config
+  labels:
+    app: notes-postgres
+    app.kubernetes.io/part-of: notes-platform
+    app.kubernetes.io/component: database
+    env: dev
+data:
+  POSTGRES_DB: "notes"
