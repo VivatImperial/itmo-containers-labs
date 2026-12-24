@@ -1,17 +1,20 @@
 # ЛР 3. Kubernetes
 
-Развёртывание связки Nextcloud + PostgreSQL в Kubernetes с разделением открытой конфигурации и секретов, а также проверками готовности и живости.
+Развёртывание связки Nextcloud + PostgreSQL в Kubernetes с разделением открытой конфигурации и секретов по сервисам, подключением переменных через `envFrom` и проверками готовности и живости.
 
 ## Внесённые изменения по сравнению с базовым примером
 
+Каждый сервис использует только свои `ConfigMap` и `Secret`, без перекрёстных ссылок и без явного перечисления переменных в блоке `env:`/`valueFrom:` внутри `Deployment`:
+
 1. **PostgreSQL (`pg_configmap.yml`, `pg_secret.yml`, `pg_deployment.yml`, `pg_service.yml`):**
    - `POSTGRES_USER` и `POSTGRES_PASSWORD` перенесены из `ConfigMap` в `Secret` (`postgres-secret`).
-   - В `postgres-configmap` оставлена только переменная `POSTGRES_DB`.
-   - В `pg_deployment.yml` подключены оба источника через `envFrom`: `configMapRef` (`postgres-configmap`) и `secretRef` (`postgres-secret`).
+   - В `postgres-configmap` оставлена переменная `POSTGRES_DB`.
+   - В `pg_deployment.yml` оба источника подключены через `envFrom` (`configMapRef` + `secretRef`).
 2. **Nextcloud (`nextcloud_configmap.yml`, `nextcloud.yml`):**
-   - Несекретные переменные (`NEXTCLOUD_UPDATE`, `ALLOW_EMPTY_PASSWORD`, `POSTGRES_HOST`, `NEXTCLOUD_TRUSTED_DOMAINS`, `NEXTCLOUD_ADMIN_USER`) вынесены в `ConfigMap` (`nextcloud-configmap`) и подключаются через `envFrom`.
-   - Учётные данные БД (`POSTGRES_USER`, `POSTGRES_PASSWORD`) берутся из `postgres-secret`, а пароль администратора (`NEXTCLOUD_ADMIN_PASSWORD`) — из `nextcloud-secret`.
-   - Добавлены `readinessProbe` и `livenessProbe` по HTTP (`GET /status.php` на порт `http`).
+   - Все несекретные переменные (`NEXTCLOUD_UPDATE`, `ALLOW_EMPTY_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_DB`, `NEXTCLOUD_TRUSTED_DOMAINS`, `NEXTCLOUD_ADMIN_USER`) вынесены в собственный `ConfigMap` (`nextcloud-configmap`).
+   - Все секреты сервиса (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `NEXTCLOUD_ADMIN_PASSWORD`) вынесены в собственный `Secret` (`nextcloud-secret`).
+   - В `Deployment` блок `env:` убран; используется только `envFrom` с `nextcloud-configmap` и `nextcloud-secret`.
+   - Добавлены `readinessProbe` и `livenessProbe` по HTTP (`GET /status.php` с заголовком `Host: localhost`, чтобы Nextcloud не отклонял запросы `kube-probe` по IP пода).
    - В `nextcloud.yml` добавлен `Service` с типом `NodePort` на порт 80.
 
 ## Запуск в Minikube
@@ -29,6 +32,16 @@ kubectl apply -f nextcloud.yml
 kubectl get pods,svc,configmap,secret
 minikube service nextcloud
 ```
+
+## Скриншоты запуска
+
+Состояние подов, сервисов, `ConfigMap`/`Secret`, пробы и `envFrom` в `Deployment` `nextcloud`:
+
+![Ресурсы ЛР 3 в Minikube](screenshots/kubectl-resources.png)
+
+Веб-интерфейс Nextcloud после авторизации под учётной записью `admin`:
+
+![Веб-интерфейс Nextcloud](screenshots/nextcloud-ui.png)
 
 ## Ответы на вопросы
 
