@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-config
+  labels:
+    app: notes
+    app.kubernetes.io/part-of: notes-platform
+    env: dev
+data:
+  APP_TITLE: "Notes API"
+  POSTGRES_DB: "notes"
+  POSTGRES_HOST: "notes-postgres"
+  POSTGRES_PORT: "5432"
